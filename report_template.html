@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Test Report — Self-Healing Framework</title>
+<style>
+  /* ── Base reset and typography ─────────────────────────────────────── */
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #0b1121;
+    color: #c9d1d9;
+    padding: 2rem;
+    line-height: 1.6;
+  }
+
+  a { color: #58a6ff; text-decoration: none; }
+
+  /* ── Report header ────────────────────────────────────────────────── */
+  .report-header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid #21262d;
+  }
+
+  .report-header h1 {
+    font-size: 1.6rem;
+    color: #f0f6fc;
+    margin-bottom: 0.3rem;
+  }
+
+  .report-header .timestamp {
+    font-size: 0.85rem;
+    color: #6e7681;
+  }
+
+  /* ── Summary cards row ────────────────────────────────────────────── */
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .summary-card {
+    background: #161b22;
+    border: 1px solid #21262d;
+    border-radius: 0.75rem;
+    padding: 1.25rem;
+    text-align: center;
+  }
+
+  .summary-card .number {
+    font-size: 2rem;
+    font-weight: 700;
+    display: block;
+    margin-bottom: 0.2rem;
+  }
+
+  .summary-card .label {
+    font-size: 0.8rem;
+    color: #6e7681;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .color-total   { color: #58a6ff; }
+  .color-passed  { color: #3fb950; }
+  .color-healed  { color: #d29922; }
+  .color-failed  { color: #f85149; }
+
+  /* ── Test result cards ────────────────────────────────────────────── */
+  .test-card {
+    background: #161b22;
+    border: 1px solid #21262d;
+    border-radius: 0.75rem;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .test-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .test-name {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #f0f6fc;
+  }
+
+  .test-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.8rem;
+    color: #6e7681;
+  }
+
+  /* Status badge */
+  .badge {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 9999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  .badge-passed { background: rgba(63, 185, 80, 0.15); color: #3fb950; }
+  .badge-healed { background: rgba(210, 153, 34, 0.15); color: #d29922; }
+  .badge-failed { background: rgba(248, 81, 73, 0.15); color: #f85149; }
+
+  /* Error message block */
+  .error-block {
+    background: rgba(248, 81, 73, 0.08);
+    border: 1px solid rgba(248, 81, 73, 0.2);
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+    font-family: "Cascadia Code", "Fira Code", Consolas, monospace;
+    font-size: 0.8rem;
+    color: #ffa198;
+    margin-top: 0.5rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  /* ── Healing event details ────────────────────────────────────────── */
+  .healing-section {
+    margin-top: 1rem;
+  }
+
+  .healing-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #d29922;
+    margin-bottom: 0.5rem;
+  }
+
+  .healing-event {
+    background: rgba(210, 153, 34, 0.06);
+    border: 1px solid rgba(210, 153, 34, 0.15);
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+    margin-bottom: 0.5rem;
+    font-size: 0.82rem;
+  }
+
+  .healing-row {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.3rem;
+    flex-wrap: wrap;
+  }
+
+  .healing-label {
+    color: #6e7681;
+    min-width: 100px;
+    flex-shrink: 0;
+  }
+
+  .healing-value {
+    color: #c9d1d9;
+    font-family: "Cascadia Code", "Fira Code", Consolas, monospace;
+    font-size: 0.8rem;
+  }
+
+  .score-bar-bg {
+    display: inline-block;
+    width: 80px;
+    height: 6px;
+    background: #21262d;
+    border-radius: 3px;
+    overflow: hidden;
+    vertical-align: middle;
+    margin-left: 0.5rem;
+  }
+
+  .score-bar-fill {
+    height: 100%;
+    background: #d29922;
+    border-radius: 3px;
+  }
+
+  /* ── Arrow indicator between old and new locator ──────────────────── */
+  .arrow {
+    color: #d29922;
+    margin: 0 0.3rem;
+  }
+
+  /* ── Footer ───────────────────────────────────────────────────────── */
+  .report-footer {
+    text-align: center;
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #21262d;
+    font-size: 0.8rem;
+    color: #484f58;
+  }
+
+  /* ── Responsive ───────────────────────────────────────────────────── */
+  @media (max-width: 600px) {
+    body { padding: 1rem; }
+    .test-header { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Report header -->
+  <div class="report-header">
+    <h1>Self-Healing Test Report</h1>
+    <div class="timestamp">Generated on {{ timestamp }}</div>
+  </div>
+
+  <!-- Summary cards showing pass / heal / fail counts -->
+  <div class="summary">
+    <div class="summary-card">
+      <span class="number color-total">{{ total }}</span>
+      <span class="label">Total Tests</span>
+    </div>
+    <div class="summary-card">
+      <span class="number color-passed">{{ passed }}</span>
+      <span class="label">Passed</span>
+    </div>
+    <div class="summary-card">
+      <span class="number color-healed">{{ healed }}</span>
+      <span class="label">Healed</span>
+    </div>
+    <div class="summary-card">
+      <span class="number color-failed">{{ failed }}</span>
+      <span class="label">Failed</span>
+    </div>
+  </div>
+
+  <!-- One card per test -->
+  {% for test in results %}
+  <div class="test-card">
+    <div class="test-header">
+      <span class="test-name">{{ test.name }}</span>
+      <div class="test-meta">
+        <span>{{ test.duration }}s</span>
+        <span class="badge badge-{{ test.status }}">{{ test.status }}</span>
+      </div>
+    </div>
+
+    {% if test.error %}
+    <div class="error-block">{{ test.error }}</div>
+    {% endif %}
+
+    {% if test.healings %}
+    <div class="healing-section">
+      <div class="healing-title">Healing Events ({{ test.healings | length }})</div>
+
+      {% for h in test.healings %}
+      <div class="healing-event">
+        <div class="healing-row">
+          <span class="healing-label">Time:</span>
+          <span class="healing-value">{{ h.timestamp }}</span>
+        </div>
+        <div class="healing-row">
+          <span class="healing-label">Original:</span>
+          <span class="healing-value">{{ h.original_locator }}</span>
+          <span class="arrow">&rarr;</span>
+          <span class="healing-value">{{ h.healed_locator }}</span>
+        </div>
+        <div class="healing-row">
+          <span class="healing-label">Matched:</span>
+          <span class="healing-value">&lt;{{ h.healed_tag }}&gt;</span>
+          {% if h.element_text %}
+            <span class="healing-value" style="color:#6e7681;margin-left:0.5rem;">"{{ h.element_text }}"</span>
+          {% endif %}
+        </div>
+        <div class="healing-row">
+          <span class="healing-label">Confidence:</span>
+          <span class="healing-value">{{ (h.similarity_score * 100) | round(1) }}%</span>
+          <span class="score-bar-bg">
+            <span class="score-bar-fill" style="width:{{ (h.similarity_score * 100) | round(0) | int }}%"></span>
+          </span>
+        </div>
+      </div>
+      {% endfor %}
+
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+
+  <div class="report-footer">
+    Self-Healing Test Automation Framework &middot; Report auto-generated after test run
+  </div>
+
+</body>
+</html>
